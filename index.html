@@ -2,8 +2,11 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#0b1220" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <title>ONDARA · Videochamada</title>
   <link rel="icon" href="logo-sora-transp.png" />
   <style>
@@ -19,45 +22,43 @@
       --btn: #1d4ed8;
       --borda: #243247;
       --destaque: #60a5fa;
+      --safe-b: env(safe-area-inset-bottom, 0px);
+      --safe-t: env(safe-area-inset-top, 0px);
     }
-    * { box-sizing: border-box; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body { margin: 0; height: 100%; }
     body {
       min-height: 100vh; min-height: 100dvh;
       font-family: "Segoe UI", system-ui, sans-serif;
       background: radial-gradient(1200px 600px at 50% -10%, #1e3a5f, var(--bg));
       color: var(--txt);
+      overscroll-behavior: none;
     }
 
-    /* ---------- pré-flight ---------- */
     #pre {
-      min-height: 100%; display: grid; place-items: center; padding: 24px;
+      min-height: 100%; display: grid; place-items: center;
+      padding: max(16px, var(--safe-t)) 16px max(24px, var(--safe-b));
     }
     .card {
       width: min(460px, 100%); background: var(--card);
       border: 1px solid var(--borda); border-radius: 16px;
-      padding: 28px 24px; box-shadow: 0 20px 60px rgba(0,0,0,.45);
+      padding: 24px 20px; box-shadow: 0 20px 60px rgba(0,0,0,.45);
     }
-    .brand {
-      display: flex; align-items: center; gap: 12px; margin-bottom: 18px;
-    }
+    .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
     .brand img { width: 40px; height: 40px; object-fit: contain; }
-    .brand .nome {
-      font-size: .72rem; font-weight: 800; letter-spacing: .22em;
-      color: var(--destaque); margin: 0 0 2px;
-    }
-    .brand h1 { margin: 0; font-size: 1.25rem; font-weight: 700; }
-    .card > p { margin: 0 0 14px; color: var(--mudo); line-height: 1.45; font-size: .95rem; }
-    .checks { display: grid; gap: 10px; margin: 14px 0 18px; }
+    .brand .nome { font-size: .72rem; font-weight: 800; letter-spacing: .22em; color: var(--destaque); margin: 0 0 2px; }
+    .brand h1 { margin: 0; font-size: 1.2rem; font-weight: 700; }
+    .card > p { margin: 0 0 12px; color: var(--mudo); line-height: 1.45; font-size: .92rem; }
+    .checks { display: grid; gap: 8px; margin: 12px 0 14px; }
     .row {
       display: flex; align-items: center; gap: 10px; padding: 10px 12px;
-      border-radius: 10px; background: #0d1524; border: 1px solid var(--borda);
+      border-radius: 10px; background: #0d1524; border: 1px solid var(--borda); font-size: .9rem;
     }
     .dot { width: 10px; height: 10px; border-radius: 50%; background: #475569; flex: 0 0 auto; }
     .dot.ok { background: var(--ok); } .dot.warn { background: var(--warn); } .dot.bad { background: var(--bad); }
     button.cta {
-      width: 100%; border: 0; border-radius: 10px; padding: 14px 16px;
-      font-size: 1rem; font-weight: 700; cursor: pointer; background: var(--btn); color: white;
+      width: 100%; border: 0; border-radius: 12px; padding: 15px 16px;
+      font-size: 1.05rem; font-weight: 700; cursor: pointer; background: var(--btn); color: white;
     }
     button.cta:disabled { opacity: .45; cursor: not-allowed; }
     #prev {
@@ -65,48 +66,65 @@
       object-fit: cover; margin-bottom: 8px; border: 1px solid var(--borda);
     }
     .campo {
-      width: 100%; margin-bottom: 12px; padding: 10px 12px; border-radius: 8px;
+      width: 100%; margin-bottom: 10px; padding: 12px; border-radius: 8px;
       border: 1px solid #334155; background: #0d1524; color: var(--txt); font-size: 1rem;
     }
     .tips {
-      font-size: .85rem; color: var(--mudo); line-height: 1.4; margin: 0 0 16px;
+      font-size: .82rem; color: var(--mudo); line-height: 1.4; margin: 0 0 14px;
       padding: 10px 12px; border-radius: 10px; background: #0d1524; border: 1px dashed #334155;
     }
     .meter { height: 6px; border-radius: 3px; background: #1e293b; overflow: hidden; margin-top: 6px; flex: 1; }
     .meter > i { display: block; height: 100%; width: 0; background: var(--ok); }
 
-    /* ---------- chamada (cara ONDARA + VDO limpo por baixo) ---------- */
+    /* chamada fullscreen */
     #call {
-      display: none; height: 100%; min-height: 100vh; min-height: 100dvh;
-      flex-direction: column; background: var(--bg);
+      display: none; position: fixed; inset: 0; z-index: 20;
+      height: 100%; min-height: 100dvh; flex-direction: column; background: #000;
     }
     #call.ativo { display: flex; }
     .topo {
-      flex: 0 0 auto; display: flex; align-items: center; gap: 12px;
-      padding: 12px 16px; background: #0a101c; border-bottom: 1px solid var(--borda);
+      flex: 0 0 auto; display: flex; align-items: center; gap: 10px;
+      padding: max(10px, var(--safe-t)) 12px 10px;
+      background: rgba(10,16,28,.92); border-bottom: 1px solid var(--borda); backdrop-filter: blur(8px);
     }
-    .topo img { width: 28px; height: 28px; object-fit: contain; }
-    .topo .tit { font-size: .7rem; font-weight: 800; letter-spacing: .2em; color: var(--destaque); }
-    .topo .sub { font-size: .95rem; font-weight: 600; }
+    .topo img { width: 26px; height: 26px; object-fit: contain; }
+    .topo .tit { font-size: .65rem; font-weight: 800; letter-spacing: .18em; color: var(--destaque); }
+    .topo .sub { font-size: .9rem; font-weight: 600; }
     .status {
-      margin-left: auto; display: flex; align-items: center; gap: 8px;
-      font-size: .8rem; font-weight: 700; color: var(--warn);
-      background: #1a1408; border: 1px solid #854d0e; padding: 6px 12px; border-radius: 999px;
+      margin-left: auto; display: flex; align-items: center; gap: 6px;
+      font-size: .72rem; font-weight: 700; color: var(--warn);
+      background: #1a1408; border: 1px solid #854d0e; padding: 5px 10px; border-radius: 999px;
+      white-space: nowrap;
     }
-    .status .bol { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); animation: pulso 1.4s ease infinite; }
+    .status .bol { width: 7px; height: 7px; border-radius: 50%; background: var(--warn); animation: pulso 1.4s ease infinite; }
     @keyframes pulso { 50% { opacity: .35; } }
-    .palco {
-      flex: 1; position: relative; min-height: 0; background: #000;
+    .palco { flex: 1; position: relative; min-height: 0; background: #000; }
+    .palco iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #000; }
+
+    .barra {
+      flex: 0 0 auto;
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+      padding: 10px 12px max(14px, calc(10px + var(--safe-b)));
+      background: rgba(10,16,28,.96); border-top: 1px solid var(--borda);
     }
-    .palco iframe {
-      position: absolute; inset: 0; width: 100%; height: 100%;
-      border: 0; background: #000;
+    .barra button {
+      appearance: none; border: 1px solid var(--borda); border-radius: 14px;
+      background: #152033; color: var(--txt); padding: 10px 6px 8px;
+      font-size: .72rem; font-weight: 700; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+      min-height: 64px; justify-content: center;
     }
-    .rodape {
-      flex: 0 0 auto; padding: 10px 16px 14px; font-size: .8rem; color: var(--mudo);
-      background: #0a101c; border-top: 1px solid var(--borda); line-height: 1.4;
+    .barra button .ico { font-size: 1.35rem; line-height: 1; }
+    .barra button.off { background: #3f1212; border-color: #7f1d1d; color: #fecaca; }
+    .barra button.on { background: #0f3d2a; border-color: #166534; color: #bbf7d0; }
+    .barra button:active { transform: scale(.97); }
+    .aviso-ppt {
+      display: none; position: absolute; left: 12px; right: 12px; bottom: 88px;
+      background: rgba(15,23,42,.95); border: 1px solid var(--borda); border-radius: 12px;
+      padding: 12px 14px; font-size: .85rem; color: var(--mudo); z-index: 5; line-height: 1.4;
     }
-    .rodape strong { color: var(--txt); }
+    .aviso-ppt.visivel { display: block; }
+    .aviso-ppt strong { color: var(--txt); }
   </style>
 </head>
 <body>
@@ -119,7 +137,7 @@
           <h1>Lobby da chamada</h1>
         </div>
       </div>
-      <p>Funciona de qualquer lugar (4G/Wi‑Fi). Teste câmera, microfone e fone. Ao entrar, o produtor vê você e libera (ADMITIR) — o som só entra depois.</p>
+      <p>Funciona de qualquer lugar (4G/Wi‑Fi). Teste câmera e microfone. Depois você pode ligar/desligar câmera e mic, ou apresentar um PowerPoint (compartilhar tela).</p>
       <video id="prev" playsinline muted autoplay></video>
       <input class="campo" id="nome" placeholder="Seu nome (como aparece na mesa)" autocomplete="name" />
       <div class="checks">
@@ -129,9 +147,9 @@
         <div class="row"><span class="dot" id="dFone"></span><span id="tFone">Fone / alto-falante…</span></div>
       </div>
       <div class="tips">
-        Use fone de ouvido para evitar eco. Luz na face, fundo simples. Depois de entrar, aguarde o produtor no lobby.
+        Use fone de ouvido. No celular, a tela abre em tela cheia. Para PowerPoint: abra o arquivo e toque em <b>Apresentar</b> para compartilhar a tela.
       </div>
-      <button class="cta" id="ir" disabled>ENTRAR NA CHAMADA</button>
+      <button class="cta" id="ir" disabled>ENTRAR EM TELA CHEIA</button>
     </div>
   </div>
 
@@ -142,22 +160,28 @@
         <div class="tit">ONDARA BROADCAST</div>
         <div class="sub" id="callNome">Convidado</div>
       </div>
-      <div class="status" title="O produtor libera o áudio com ADMITIR">
+      <div class="status" id="statusPill" title="O produtor libera o áudio com ADMITIR">
         <span class="bol"></span>
-        <span>No ar · aguardando liberação</span>
+        <span id="statusTxt">Aguardando liberação</span>
       </div>
     </div>
     <div class="palco">
       <iframe
         id="vdo"
         title="Videochamada ONDARA"
-        allow="camera *; microphone *; autoplay; fullscreen; display-capture; encrypted-media"
+        allow="camera *; microphone *; autoplay; fullscreen; display-capture *; encrypted-media; screen-wake-lock *"
         allowfullscreen
         referrerpolicy="no-referrer-when-downgrade"
       ></iframe>
+      <div class="aviso-ppt" id="avisoPpt">
+        <strong>Apresentar PowerPoint:</strong> no celular, abra o PowerPoint/Google Slides e escolha <strong>compartilhar tela</strong> (ou a janela do app). No computador, compartilhe a janela do PowerPoint. Toque de novo em Apresentar para voltar à câmera.
+      </div>
     </div>
-    <div class="rodape">
-      <strong>Dica:</strong> fique nesta página. O áudio só entra na mesa quando o produtor clicar em <strong>ADMITIR</strong>.
+    <div class="barra">
+      <button type="button" id="btnMic" aria-pressed="true"><span class="ico">🎙</span><span>Mic</span></button>
+      <button type="button" id="btnCam" aria-pressed="true"><span class="ico">📷</span><span>Câmera</span></button>
+      <button type="button" id="btnPpt" aria-pressed="false"><span class="ico">🖥</span><span>Apresentar</span></button>
+      <button type="button" id="btnFull"><span class="ico">⛶</span><span>Tela cheia</span></button>
     </div>
   </div>
 
@@ -167,6 +191,7 @@
     const pass = q.get('pass') || ''
     const nomeEl = document.getElementById('nome')
     nomeEl.value = q.get('nome') || ''
+    const vdo = document.getElementById('vdo')
 
     const set = (id, cls, txt) => {
       document.getElementById(id).className = 'dot ' + cls
@@ -174,6 +199,7 @@
     }
 
     let stream = null, okCam = false, okMic = false, okFone = false, raf = 0, actx = null
+    let micOn = true, camOn = true, pptOn = false
 
     async function beep() {
       try {
@@ -210,19 +236,17 @@
 
     async function preflight() {
       if (!room || !pass) {
-        set('dCam', 'bad', 'Abra o link completo que o estúdio enviou (precisa ter room e senha na URL)')
-        set('dMic', 'bad', '—')
-        set('dNet', 'bad', '—')
-        set('dFone', 'bad', '—')
+        set('dCam', 'bad', 'Abra o link completo que o estúdio enviou')
+        set('dMic', 'bad', '—'); set('dNet', 'bad', '—'); set('dFone', 'bad', '—')
         return
       }
       try {
-        stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true })
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: true })
         document.getElementById('prev').srcObject = stream
         const vids = stream.getVideoTracks(), auds = stream.getAudioTracks()
         okCam = vids.length > 0; okMic = auds.length > 0
         set('dCam', okCam ? 'ok' : 'bad', okCam ? ('Câmera: ' + (vids[0].label || 'ok')) : 'Sem câmera')
-        set('dMic', okMic ? 'ok' : 'bad', okMic ? ('Microfone: ' + (auds[0].label || 'ok') + ' — fale para ver o nível') : 'Sem microfone')
+        set('dMic', okMic ? 'ok' : 'bad', okMic ? ('Microfone: ' + (auds[0].label || 'ok') + ' — fale') : 'Sem microfone')
         if (okMic) meter(stream)
       } catch (e) {
         set('dCam', 'bad', 'Câmera/mic bloqueados — permita no navegador')
@@ -233,36 +257,67 @@
       document.getElementById('ir').disabled = !(okCam && okMic && room && pass)
     }
 
-    /** CSS embutido no VDO para tirar a cara dele (logo, menus, textos). */
     function cssVdoLimpo() {
       const css = [
         '#mainmenu,#header,#menu,#helpbutton,#info,#logoname,.logo,',
         'a[href*="vdo.ninja"],#credits,#footer,#message,#gobutton,.class_message',
         '{display:none!important;opacity:0!important;pointer-events:none!important;}',
-        'body,html,#container,#main{background:#0b1220!important;}',
+        'body,html,#container,#main{background:#000!important;}',
       ].join('')
       try { return btoa(unescape(encodeURIComponent(css))) } catch { return '' }
     }
 
-    function urlVdo(label) {
+    function urlVdo(label, { screenshare = false } = {}) {
       const p = new URLSearchParams()
       p.set('push', room)
       p.set('view', room + '_r')
       p.set('password', pass)
       p.set('label', label || 'Convidado')
       p.set('headertitle', 'ONDARA')
-      // UI limpa: sem cara do Ninja; a moldura é a nossa página
       const extras = [
-        'webcam', 'autostart', 'cleanoutput', 'hidemenu', 'hideheader',
-        'transparent', 'darkmode', 'nocursor', 'tallyoff',
+        'autostart', 'cleanoutput', 'hidemenu', 'hideheader',
+        'transparent', 'darkmode', 'nocursor', 'tallyoff', 'handsfree',
       ]
+      if (screenshare) extras.push('screenshare', 'screensharequality=1')
+      else extras.push('webcam')
       let url = 'https://vdo.ninja/?' + p.toString() + '&' + extras.join('&')
       const b64 = cssVdoLimpo()
       if (b64) url += '&base64css=' + encodeURIComponent(b64)
       return url
     }
 
-    document.getElementById('ir').onclick = () => {
+    function vdoMsg(payload) {
+      try { vdo.contentWindow?.postMessage(payload, '*') } catch { /* iframe ainda carregando */ }
+    }
+
+    function atualizarBotoes() {
+      const bMic = document.getElementById('btnMic')
+      const bCam = document.getElementById('btnCam')
+      const bPpt = document.getElementById('btnPpt')
+      bMic.classList.toggle('off', !micOn)
+      bMic.setAttribute('aria-pressed', micOn ? 'true' : 'false')
+      bMic.querySelector('span:last-child').textContent = micOn ? 'Mic' : 'Mic off'
+      bCam.classList.toggle('off', !camOn)
+      bCam.setAttribute('aria-pressed', camOn ? 'true' : 'false')
+      bCam.querySelector('span:last-child').textContent = camOn ? 'Câmera' : 'Cam off'
+      bPpt.classList.toggle('on', pptOn)
+      bPpt.setAttribute('aria-pressed', pptOn ? 'true' : 'false')
+      bPpt.querySelector('span:last-child').textContent = pptOn ? 'Parar PPT' : 'Apresentar'
+    }
+
+    async function pedirTelaCheia() {
+      const el = document.getElementById('call')
+      try {
+        if (el.requestFullscreen) await el.requestFullscreen()
+        else if (el.webkitRequestFullscreen) await el.webkitRequestFullscreen()
+      } catch { /* iOS Safari: fullscreen limitado — layout já é tela cheia */ }
+      try {
+        if (screen.orientation?.lock) await screen.orientation.lock('landscape').catch(() => {})
+      } catch { /* ok */ }
+      try { await navigator.wakeLock?.request('screen') } catch { /* ok */ }
+    }
+
+    function entrar() {
       cancelAnimationFrame(raf)
       stream?.getTracks().forEach((t) => t.stop())
       try { actx?.close() } catch {}
@@ -271,11 +326,58 @@
       document.getElementById('pre').style.display = 'none'
       document.getElementById('call').classList.add('ativo')
       document.title = 'ONDARA · ' + label
-      document.getElementById('vdo').src = urlVdo(label)
+      micOn = true; camOn = true; pptOn = false
+      atualizarBotoes()
+      vdo.src = urlVdo(label, { screenshare: false })
+      // gesto do toque: maximizar já no mesmo clique
+      pedirTelaCheia()
     }
+
+    document.getElementById('ir').onclick = entrar
+
+    document.getElementById('btnMic').onclick = () => {
+      micOn = !micOn
+      vdoMsg({ mic: micOn })
+      // alguns builds usam toggle
+      if (!micOn) vdoMsg({ mic: false })
+      else vdoMsg({ mic: true })
+      atualizarBotoes()
+    }
+
+    document.getElementById('btnCam').onclick = () => {
+      camOn = !camOn
+      vdoMsg({ camera: camOn })
+      vdoMsg({ video: camOn })
+      vdoMsg({ function: camOn ? 'unPauseVideo' : 'pauseVideo' })
+      atualizarBotoes()
+    }
+
+    document.getElementById('btnPpt').onclick = () => {
+      const label = document.getElementById('callNome').textContent || 'Convidado'
+      pptOn = !pptOn
+      document.getElementById('avisoPpt').classList.toggle('visivel', pptOn)
+      // Recarrega o embed pedindo screenshare (PowerPoint / tela)
+      vdoMsg({ screenshare: pptOn })
+      vdoMsg({ function: 'screenshareButton' })
+      vdo.src = urlVdo(label, { screenshare: pptOn })
+      // reaplica mic/cam depois do reload
+      setTimeout(() => {
+        vdoMsg({ mic: micOn })
+        vdoMsg({ camera: camOn })
+      }, 2500)
+      atualizarBotoes()
+    }
+
+    document.getElementById('btnFull').onclick = () => pedirTelaCheia()
+
+    // iOS: ao voltar do background, tentar manter wake
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && document.getElementById('call').classList.contains('ativo')) {
+        navigator.wakeLock?.request('screen').catch(() => {})
+      }
+    })
 
     preflight()
   </script>
 </body>
 </html>
-
