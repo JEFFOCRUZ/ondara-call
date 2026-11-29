@@ -173,9 +173,9 @@
         <div class="tit">ONDARA BROADCAST</div>
         <div class="sub" id="callNome">Convidado</div>
       </div>
-      <div class="status" id="statusPill" title="O produtor libera o áudio com ADMITIR">
-        <span class="bol"></span>
-        <span id="statusTxt">Aguardando liberação</span>
+      <div class="status" id="statusPill" title="O estúdio controla quando seu áudio entra na mesa">
+        <span class="bol" id="statusBol"></span>
+        <span id="statusTxt">Conectando…</span>
       </div>
     </div>
     <div class="palco">
@@ -225,6 +225,7 @@
     const q = new URLSearchParams(location.search)
     const room = q.get('room') || ''
     const pass = q.get('pass') || ''
+    const mesaUrl = (q.get('mesa') || '').replace(/\/$/, '')
     const nomeEl = document.getElementById('nome')
     nomeEl.value = q.get('nome') || ''
     const vdo = document.getElementById('vdo')
@@ -232,6 +233,37 @@
     const set = (id, cls, txt) => {
       document.getElementById(id).className = 'dot ' + cls
       document.getElementById('t' + id.slice(1)).textContent = txt
+    }
+
+    function setStatus(kind, txt) {
+      const pill = document.getElementById('statusPill')
+      const bol = document.getElementById('statusBol')
+      const el = document.getElementById('statusTxt')
+      el.textContent = txt
+      pill.style.color = kind === 'ok' ? 'var(--ok)' : kind === 'bad' ? 'var(--bad)' : 'var(--warn)'
+      pill.style.background = kind === 'ok' ? '#052e16' : kind === 'bad' ? '#450a0a' : '#1a1408'
+      pill.style.borderColor = kind === 'ok' ? '#166534' : kind === 'bad' ? '#7f1d1d' : '#854d0e'
+      if (bol) {
+        bol.style.background = kind === 'ok' ? 'var(--ok)' : kind === 'bad' ? 'var(--bad)' : 'var(--warn)'
+        bol.style.animation = kind === 'ok' ? 'none' : 'pulso 1.4s ease infinite'
+      }
+    }
+
+    async function checarAdmit() {
+      if (!mesaUrl || !room) return
+      try {
+        const r = await fetch(mesaUrl + '/api/local/chamadas', { cache: 'no-store' })
+        if (!r.ok) return
+        const data = await r.json()
+        const lista = data.chamadas || []
+        const c = lista.find((x) => x.room === room)
+          || lista.find((x) => String(x.link || '').includes(room))
+        if (!c) { setStatus('warn', 'Aguardando o estúdio'); return }
+        if (c.estado === 'conectado' && c.admitido !== false) setStatus('ok', 'Liberado · no ar')
+        else if (c.estado === 'lobby') setStatus('warn', 'No lobby · aguardando ADMITIR')
+        else if (c.estado === 'erro') setStatus('bad', 'Erro na chamada')
+        else setStatus('warn', 'Aguardando o estúdio')
+      } catch { /* mesa fora da rede do convidado */ }
     }
 
     let stream = null, okCam = false, okMic = false, okFone = false, raf = 0, actx = null
@@ -366,7 +398,15 @@
       document.title = 'ONDARA · ' + label
       micOn = true; camOn = true; pptOn = false
       atualizarBotoes()
+      setStatus('warn', mesaUrl ? 'No lobby · aguardando ADMITIR' : 'Conectado · áudio sob controle do estúdio')
       vdo.src = urlVdo(label, { screenshare: false })
+      vdo.addEventListener('load', () => {
+        if (!mesaUrl) setStatus('warn', 'Conectado · áudio sob controle do estúdio')
+      }, { once: true })
+      if (mesaUrl) {
+        checarAdmit()
+        setInterval(checarAdmit, 2000)
+      }
       pedirTelaCheia()
     }
 
