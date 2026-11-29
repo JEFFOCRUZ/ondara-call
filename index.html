@@ -24,6 +24,7 @@
       --destaque: #60a5fa;
       --safe-b: env(safe-area-inset-bottom, 0px);
       --safe-t: env(safe-area-inset-top, 0px);
+      --ctrl: #2d8cff;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body { margin: 0; height: 100%; }
@@ -76,7 +77,6 @@
     .meter { height: 6px; border-radius: 3px; background: #1e293b; overflow: hidden; margin-top: 6px; flex: 1; }
     .meter > i { display: block; height: 100%; width: 0; background: var(--ok); }
 
-    /* chamada fullscreen */
     #call {
       display: none; position: fixed; inset: 0; z-index: 20;
       height: 100%; min-height: 100dvh; flex-direction: column; background: #000;
@@ -101,25 +101,38 @@
     .palco { flex: 1; position: relative; min-height: 0; background: #000; }
     .palco iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #000; }
 
+    /* barra estilo Zoom */
     .barra {
       flex: 0 0 auto;
-      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
-      padding: 10px 12px max(14px, calc(10px + var(--safe-b)));
-      background: rgba(10,16,28,.96); border-top: 1px solid var(--borda);
+      display: flex; justify-content: center; align-items: center; gap: 18px;
+      padding: 12px 16px max(16px, calc(12px + var(--safe-b)));
+      background: #1a1a1a;
+      border-top: 1px solid #2a2a2a;
     }
     .barra button {
-      appearance: none; border: 1px solid var(--borda); border-radius: 14px;
-      background: #152033; color: var(--txt); padding: 10px 6px 8px;
-      font-size: .72rem; font-weight: 700; cursor: pointer;
-      display: flex; flex-direction: column; align-items: center; gap: 4px;
-      min-height: 64px; justify-content: center;
+      appearance: none; border: 0; background: transparent; color: #f5f5f5;
+      width: 52px; padding: 0; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; gap: 5px;
+      font-family: inherit;
     }
-    .barra button .ico { font-size: 1.35rem; line-height: 1; }
-    .barra button.off { background: #3f1212; border-color: #7f1d1d; color: #fecaca; }
-    .barra button.on { background: #0f3d2a; border-color: #166534; color: #bbf7d0; }
-    .barra button:active { transform: scale(.97); }
+    .barra button .bolha {
+      width: 40px; height: 40px; border-radius: 50%;
+      background: #3c3c3c; display: grid; place-items: center;
+      transition: background .15s ease, transform .1s ease;
+    }
+    .barra button svg { width: 18px; height: 18px; display: block; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+    .barra button span.rotulo {
+      font-size: 10px; font-weight: 500; color: #cfcfcf; letter-spacing: .01em;
+      line-height: 1.1; white-space: nowrap;
+    }
+    .barra button:active .bolha { transform: scale(.94); }
+    .barra button.off .bolha { background: #e11d48; color: #fff; }
+    .barra button.on .bolha { background: var(--ctrl); color: #fff; }
+    .barra button.off span.rotulo { color: #fda4af; }
+    .barra button.on span.rotulo { color: #93c5fd; }
+
     .aviso-ppt {
-      display: none; position: absolute; left: 12px; right: 12px; bottom: 88px;
+      display: none; position: absolute; left: 12px; right: 12px; bottom: 12px;
       background: rgba(15,23,42,.95); border: 1px solid var(--borda); border-radius: 12px;
       padding: 12px 14px; font-size: .85rem; color: var(--mudo); z-index: 5; line-height: 1.4;
     }
@@ -147,7 +160,7 @@
         <div class="row"><span class="dot" id="dFone"></span><span id="tFone">Fone / alto-falante…</span></div>
       </div>
       <div class="tips">
-        Use fone de ouvido. No celular, a tela abre em tela cheia. Para PowerPoint: abra o arquivo e toque em <b>Apresentar</b> para compartilhar a tela.
+        Use fone de ouvido. No celular, a tela abre em tela cheia. Para PowerPoint: abra o arquivo e toque em <b>Compartilhar</b> para enviar a tela.
       </div>
       <button class="cta" id="ir" disabled>ENTRAR EM TELA CHEIA</button>
     </div>
@@ -174,18 +187,41 @@
         referrerpolicy="no-referrer-when-downgrade"
       ></iframe>
       <div class="aviso-ppt" id="avisoPpt">
-        <strong>Apresentar PowerPoint:</strong> no celular, abra o PowerPoint/Google Slides e escolha <strong>compartilhar tela</strong> (ou a janela do app). No computador, compartilhe a janela do PowerPoint. Toque de novo em Apresentar para voltar à câmera.
+        <strong>Apresentar:</strong> abra o PowerPoint/Slides e escolha <strong>compartilhar tela</strong> (ou a janela do app). Toque de novo em Compartilhar para voltar à câmera.
       </div>
     </div>
     <div class="barra">
-      <button type="button" id="btnMic" aria-pressed="true"><span class="ico">🎙</span><span>Mic</span></button>
-      <button type="button" id="btnCam" aria-pressed="true"><span class="ico">📷</span><span>Câmera</span></button>
-      <button type="button" id="btnPpt" aria-pressed="false"><span class="ico">🖥</span><span>Apresentar</span></button>
-      <button type="button" id="btnFull"><span class="ico">⛶</span><span>Tela cheia</span></button>
+      <button type="button" id="btnMic" aria-pressed="true" title="Microfone">
+        <span class="bolha" id="icoMic"></span>
+        <span class="rotulo" id="lblMic">Mute</span>
+      </button>
+      <button type="button" id="btnCam" aria-pressed="true" title="Câmera">
+        <span class="bolha" id="icoCam"></span>
+        <span class="rotulo" id="lblCam">Stop Video</span>
+      </button>
+      <button type="button" id="btnPpt" aria-pressed="false" title="Compartilhar tela">
+        <span class="bolha" id="icoPpt"></span>
+        <span class="rotulo" id="lblPpt">Share</span>
+      </button>
+      <button type="button" id="btnFull" title="Tela cheia">
+        <span class="bolha" id="icoFull"></span>
+        <span class="rotulo">Full</span>
+      </button>
     </div>
   </div>
 
   <script>
+    /* Ícones estilo Zoom (traço fino, sem emoji) */
+    const SVG = {
+      mic: '<svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/><path d="M8 21h8"/></svg>',
+      micOff: '<svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 11.5 5.4"/><path d="M12 18v3"/><path d="M8 21h8"/><path d="M4 4l16 16"/></svg>',
+      cam: '<svg viewBox="0 0 24 24"><rect x="2" y="6" width="13" height="12" rx="2"/><path d="M15 10l6-3v10l-6-3z"/></svg>',
+      camOff: '<svg viewBox="0 0 24 24"><rect x="2" y="6" width="13" height="12" rx="2"/><path d="M15 10l6-3v10l-6-3z"/><path d="M3 3l18 18"/></svg>',
+      share: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8"/><path d="M12 16v4"/><path d="M9 10l3-3 3 3"/><path d="M12 7v6"/></svg>',
+      shareOn: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8"/><path d="M12 16v4"/><path d="M9 9l3 3 3-3"/><path d="M12 12V7"/></svg>',
+      full: '<svg viewBox="0 0 24 24"><path d="M8 3H3v5"/><path d="M16 3h5v5"/><path d="M8 21H3v-5"/><path d="M16 21h5v-5"/></svg>',
+    }
+
     const q = new URLSearchParams(location.search)
     const room = q.get('room') || ''
     const pass = q.get('pass') || ''
@@ -287,22 +323,26 @@
     }
 
     function vdoMsg(payload) {
-      try { vdo.contentWindow?.postMessage(payload, '*') } catch { /* iframe ainda carregando */ }
+      try { vdo.contentWindow?.postMessage(payload, '*') } catch { /* ok */ }
     }
 
     function atualizarBotoes() {
-      const bMic = document.getElementById('btnMic')
-      const bCam = document.getElementById('btnCam')
-      const bPpt = document.getElementById('btnPpt')
-      bMic.classList.toggle('off', !micOn)
-      bMic.setAttribute('aria-pressed', micOn ? 'true' : 'false')
-      bMic.querySelector('span:last-child').textContent = micOn ? 'Mic' : 'Mic off'
-      bCam.classList.toggle('off', !camOn)
-      bCam.setAttribute('aria-pressed', camOn ? 'true' : 'false')
-      bCam.querySelector('span:last-child').textContent = camOn ? 'Câmera' : 'Cam off'
-      bPpt.classList.toggle('on', pptOn)
-      bPpt.setAttribute('aria-pressed', pptOn ? 'true' : 'false')
-      bPpt.querySelector('span:last-child').textContent = pptOn ? 'Parar PPT' : 'Apresentar'
+      document.getElementById('icoMic').innerHTML = micOn ? SVG.mic : SVG.micOff
+      document.getElementById('lblMic').textContent = micOn ? 'Mute' : 'Unmute'
+      document.getElementById('btnMic').classList.toggle('off', !micOn)
+      document.getElementById('btnMic').setAttribute('aria-pressed', micOn ? 'true' : 'false')
+
+      document.getElementById('icoCam').innerHTML = camOn ? SVG.cam : SVG.camOff
+      document.getElementById('lblCam').textContent = camOn ? 'Stop Video' : 'Start Video'
+      document.getElementById('btnCam').classList.toggle('off', !camOn)
+      document.getElementById('btnCam').setAttribute('aria-pressed', camOn ? 'true' : 'false')
+
+      document.getElementById('icoPpt').innerHTML = pptOn ? SVG.shareOn : SVG.share
+      document.getElementById('lblPpt').textContent = pptOn ? 'Stop Share' : 'Share'
+      document.getElementById('btnPpt').classList.toggle('on', pptOn)
+      document.getElementById('btnPpt').setAttribute('aria-pressed', pptOn ? 'true' : 'false')
+
+      document.getElementById('icoFull').innerHTML = SVG.full
     }
 
     async function pedirTelaCheia() {
@@ -310,10 +350,8 @@
       try {
         if (el.requestFullscreen) await el.requestFullscreen()
         else if (el.webkitRequestFullscreen) await el.webkitRequestFullscreen()
-      } catch { /* iOS Safari: fullscreen limitado — layout já é tela cheia */ }
-      try {
-        if (screen.orientation?.lock) await screen.orientation.lock('landscape').catch(() => {})
-      } catch { /* ok */ }
+      } catch { /* iOS */ }
+      try { if (screen.orientation?.lock) await screen.orientation.lock('landscape').catch(() => {}) } catch { /* ok */ }
       try { await navigator.wakeLock?.request('screen') } catch { /* ok */ }
     }
 
@@ -329,7 +367,6 @@
       micOn = true; camOn = true; pptOn = false
       atualizarBotoes()
       vdo.src = urlVdo(label, { screenshare: false })
-      // gesto do toque: maximizar já no mesmo clique
       pedirTelaCheia()
     }
 
@@ -338,9 +375,6 @@
     document.getElementById('btnMic').onclick = () => {
       micOn = !micOn
       vdoMsg({ mic: micOn })
-      // alguns builds usam toggle
-      if (!micOn) vdoMsg({ mic: false })
-      else vdoMsg({ mic: true })
       atualizarBotoes()
     }
 
@@ -356,11 +390,9 @@
       const label = document.getElementById('callNome').textContent || 'Convidado'
       pptOn = !pptOn
       document.getElementById('avisoPpt').classList.toggle('visivel', pptOn)
-      // Recarrega o embed pedindo screenshare (PowerPoint / tela)
       vdoMsg({ screenshare: pptOn })
       vdoMsg({ function: 'screenshareButton' })
       vdo.src = urlVdo(label, { screenshare: pptOn })
-      // reaplica mic/cam depois do reload
       setTimeout(() => {
         vdoMsg({ mic: micOn })
         vdoMsg({ camera: camOn })
@@ -370,13 +402,13 @@
 
     document.getElementById('btnFull').onclick = () => pedirTelaCheia()
 
-    // iOS: ao voltar do background, tentar manter wake
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden && document.getElementById('call').classList.contains('ativo')) {
         navigator.wakeLock?.request('screen').catch(() => {})
       }
     })
 
+    atualizarBotoes()
     preflight()
   </script>
 </body>
