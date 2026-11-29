@@ -1,0 +1,281 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1220" />
+  <title>ONDARA · Videochamada</title>
+  <link rel="icon" href="logo-sora-transp.png" />
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b1220;
+      --card: #121a2b;
+      --txt: #e8eef8;
+      --mudo: #8b9bb4;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+      --btn: #1d4ed8;
+      --borda: #243247;
+      --destaque: #60a5fa;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; }
+    body {
+      min-height: 100vh; min-height: 100dvh;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      background: radial-gradient(1200px 600px at 50% -10%, #1e3a5f, var(--bg));
+      color: var(--txt);
+    }
+
+    /* ---------- pré-flight ---------- */
+    #pre {
+      min-height: 100%; display: grid; place-items: center; padding: 24px;
+    }
+    .card {
+      width: min(460px, 100%); background: var(--card);
+      border: 1px solid var(--borda); border-radius: 16px;
+      padding: 28px 24px; box-shadow: 0 20px 60px rgba(0,0,0,.45);
+    }
+    .brand {
+      display: flex; align-items: center; gap: 12px; margin-bottom: 18px;
+    }
+    .brand img { width: 40px; height: 40px; object-fit: contain; }
+    .brand .nome {
+      font-size: .72rem; font-weight: 800; letter-spacing: .22em;
+      color: var(--destaque); margin: 0 0 2px;
+    }
+    .brand h1 { margin: 0; font-size: 1.25rem; font-weight: 700; }
+    .card > p { margin: 0 0 14px; color: var(--mudo); line-height: 1.45; font-size: .95rem; }
+    .checks { display: grid; gap: 10px; margin: 14px 0 18px; }
+    .row {
+      display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+      border-radius: 10px; background: #0d1524; border: 1px solid var(--borda);
+    }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: #475569; flex: 0 0 auto; }
+    .dot.ok { background: var(--ok); } .dot.warn { background: var(--warn); } .dot.bad { background: var(--bad); }
+    button.cta {
+      width: 100%; border: 0; border-radius: 10px; padding: 14px 16px;
+      font-size: 1rem; font-weight: 700; cursor: pointer; background: var(--btn); color: white;
+    }
+    button.cta:disabled { opacity: .45; cursor: not-allowed; }
+    #prev {
+      width: 100%; aspect-ratio: 16/9; border-radius: 12px; background: #000;
+      object-fit: cover; margin-bottom: 8px; border: 1px solid var(--borda);
+    }
+    .campo {
+      width: 100%; margin-bottom: 12px; padding: 10px 12px; border-radius: 8px;
+      border: 1px solid #334155; background: #0d1524; color: var(--txt); font-size: 1rem;
+    }
+    .tips {
+      font-size: .85rem; color: var(--mudo); line-height: 1.4; margin: 0 0 16px;
+      padding: 10px 12px; border-radius: 10px; background: #0d1524; border: 1px dashed #334155;
+    }
+    .meter { height: 6px; border-radius: 3px; background: #1e293b; overflow: hidden; margin-top: 6px; flex: 1; }
+    .meter > i { display: block; height: 100%; width: 0; background: var(--ok); }
+
+    /* ---------- chamada (cara ONDARA + VDO limpo por baixo) ---------- */
+    #call {
+      display: none; height: 100%; min-height: 100vh; min-height: 100dvh;
+      flex-direction: column; background: var(--bg);
+    }
+    #call.ativo { display: flex; }
+    .topo {
+      flex: 0 0 auto; display: flex; align-items: center; gap: 12px;
+      padding: 12px 16px; background: #0a101c; border-bottom: 1px solid var(--borda);
+    }
+    .topo img { width: 28px; height: 28px; object-fit: contain; }
+    .topo .tit { font-size: .7rem; font-weight: 800; letter-spacing: .2em; color: var(--destaque); }
+    .topo .sub { font-size: .95rem; font-weight: 600; }
+    .status {
+      margin-left: auto; display: flex; align-items: center; gap: 8px;
+      font-size: .8rem; font-weight: 700; color: var(--warn);
+      background: #1a1408; border: 1px solid #854d0e; padding: 6px 12px; border-radius: 999px;
+    }
+    .status .bol { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); animation: pulso 1.4s ease infinite; }
+    @keyframes pulso { 50% { opacity: .35; } }
+    .palco {
+      flex: 1; position: relative; min-height: 0; background: #000;
+    }
+    .palco iframe {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      border: 0; background: #000;
+    }
+    .rodape {
+      flex: 0 0 auto; padding: 10px 16px 14px; font-size: .8rem; color: var(--mudo);
+      background: #0a101c; border-top: 1px solid var(--borda); line-height: 1.4;
+    }
+    .rodape strong { color: var(--txt); }
+  </style>
+</head>
+<body>
+  <div id="pre">
+    <div class="card">
+      <div class="brand">
+        <img src="logo-sora-transp.png" alt="ONDARA" />
+        <div>
+          <div class="nome">ONDARA BROADCAST</div>
+          <h1>Lobby da chamada</h1>
+        </div>
+      </div>
+      <p>Funciona de qualquer lugar (4G/Wi‑Fi). Teste câmera, microfone e fone. Ao entrar, o produtor vê você e libera (ADMITIR) — o som só entra depois.</p>
+      <video id="prev" playsinline muted autoplay></video>
+      <input class="campo" id="nome" placeholder="Seu nome (como aparece na mesa)" autocomplete="name" />
+      <div class="checks">
+        <div class="row"><span class="dot" id="dCam"></span><span id="tCam">Câmera…</span></div>
+        <div class="row"><span class="dot" id="dMic"></span><div style="flex:1"><span id="tMic">Microfone…</span><div class="meter"><i id="lvl"></i></div></div></div>
+        <div class="row"><span class="dot" id="dNet"></span><span id="tNet">Rede…</span></div>
+        <div class="row"><span class="dot" id="dFone"></span><span id="tFone">Fone / alto-falante…</span></div>
+      </div>
+      <div class="tips">
+        Use fone de ouvido para evitar eco. Luz na face, fundo simples. Depois de entrar, aguarde o produtor no lobby.
+      </div>
+      <button class="cta" id="ir" disabled>ENTRAR NA CHAMADA</button>
+    </div>
+  </div>
+
+  <div id="call">
+    <div class="topo">
+      <img src="logo-sora-transp.png" alt="" />
+      <div>
+        <div class="tit">ONDARA BROADCAST</div>
+        <div class="sub" id="callNome">Convidado</div>
+      </div>
+      <div class="status" title="O produtor libera o áudio com ADMITIR">
+        <span class="bol"></span>
+        <span>No ar · aguardando liberação</span>
+      </div>
+    </div>
+    <div class="palco">
+      <iframe
+        id="vdo"
+        title="Videochamada ONDARA"
+        allow="camera *; microphone *; autoplay; fullscreen; display-capture; encrypted-media"
+        allowfullscreen
+        referrerpolicy="no-referrer-when-downgrade"
+      ></iframe>
+    </div>
+    <div class="rodape">
+      <strong>Dica:</strong> fique nesta página. O áudio só entra na mesa quando o produtor clicar em <strong>ADMITIR</strong>.
+    </div>
+  </div>
+
+  <script>
+    const q = new URLSearchParams(location.search)
+    const room = q.get('room') || ''
+    const pass = q.get('pass') || ''
+    const nomeEl = document.getElementById('nome')
+    nomeEl.value = q.get('nome') || ''
+
+    const set = (id, cls, txt) => {
+      document.getElementById(id).className = 'dot ' + cls
+      document.getElementById('t' + id.slice(1)).textContent = txt
+    }
+
+    let stream = null, okCam = false, okMic = false, okFone = false, raf = 0, actx = null
+
+    async function beep() {
+      try {
+        actx = actx || new (window.AudioContext || window.webkitAudioContext)()
+        const o = actx.createOscillator(), g = actx.createGain()
+        o.frequency.value = 880; g.gain.value = 0.04
+        o.connect(g); g.connect(actx.destination)
+        o.start(); o.stop(actx.currentTime + 0.15)
+        okFone = true
+        set('dFone', 'ok', 'Fone/alto-falante: ok (ouviu o bip?)')
+      } catch {
+        set('dFone', 'warn', 'Não deu para testar o fone — continue se ouve o sistema')
+        okFone = true
+      }
+    }
+
+    function meter(s) {
+      try {
+        actx = actx || new (window.AudioContext || window.webkitAudioContext)()
+        const src = actx.createMediaStreamSource(s)
+        const an = actx.createAnalyser(); an.fftSize = 256
+        src.connect(an)
+        const data = new Uint8Array(an.frequencyBinCount)
+        const el = document.getElementById('lvl')
+        const tick = () => {
+          an.getByteFrequencyData(data)
+          let sum = 0; for (const v of data) sum += v
+          el.style.width = Math.min(100, Math.round((sum / data.length) / 1.5)) + '%'
+          raf = requestAnimationFrame(tick)
+        }
+        tick()
+      } catch { /* sem medidor */ }
+    }
+
+    async function preflight() {
+      if (!room || !pass) {
+        set('dCam', 'bad', 'Abra o link completo que o estúdio enviou (precisa ter room e senha na URL)')
+        set('dMic', 'bad', '—')
+        set('dNet', 'bad', '—')
+        set('dFone', 'bad', '—')
+        return
+      }
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true })
+        document.getElementById('prev').srcObject = stream
+        const vids = stream.getVideoTracks(), auds = stream.getAudioTracks()
+        okCam = vids.length > 0; okMic = auds.length > 0
+        set('dCam', okCam ? 'ok' : 'bad', okCam ? ('Câmera: ' + (vids[0].label || 'ok')) : 'Sem câmera')
+        set('dMic', okMic ? 'ok' : 'bad', okMic ? ('Microfone: ' + (auds[0].label || 'ok') + ' — fale para ver o nível') : 'Sem microfone')
+        if (okMic) meter(stream)
+      } catch (e) {
+        set('dCam', 'bad', 'Câmera/mic bloqueados — permita no navegador')
+        set('dMic', 'bad', String(e.message || e))
+      }
+      set('dNet', navigator.onLine ? 'ok' : 'bad', navigator.onLine ? 'Rede online' : 'Sem rede')
+      await beep()
+      document.getElementById('ir').disabled = !(okCam && okMic && room && pass)
+    }
+
+    /** CSS embutido no VDO para tirar a cara dele (logo, menus, textos). */
+    function cssVdoLimpo() {
+      const css = [
+        '#mainmenu,#header,#menu,#helpbutton,#info,#logoname,.logo,',
+        'a[href*="vdo.ninja"],#credits,#footer,#message,#gobutton,.class_message',
+        '{display:none!important;opacity:0!important;pointer-events:none!important;}',
+        'body,html,#container,#main{background:#0b1220!important;}',
+      ].join('')
+      try { return btoa(unescape(encodeURIComponent(css))) } catch { return '' }
+    }
+
+    function urlVdo(label) {
+      const p = new URLSearchParams()
+      p.set('push', room)
+      p.set('view', room + '_r')
+      p.set('password', pass)
+      p.set('label', label || 'Convidado')
+      p.set('headertitle', 'ONDARA')
+      // UI limpa: sem cara do Ninja; a moldura é a nossa página
+      const extras = [
+        'webcam', 'autostart', 'cleanoutput', 'hidemenu', 'hideheader',
+        'transparent', 'darkmode', 'nocursor', 'tallyoff',
+      ]
+      let url = 'https://vdo.ninja/?' + p.toString() + '&' + extras.join('&')
+      const b64 = cssVdoLimpo()
+      if (b64) url += '&base64css=' + encodeURIComponent(b64)
+      return url
+    }
+
+    document.getElementById('ir').onclick = () => {
+      cancelAnimationFrame(raf)
+      stream?.getTracks().forEach((t) => t.stop())
+      try { actx?.close() } catch {}
+      const label = (nomeEl.value || 'Convidado').trim() || 'Convidado'
+      document.getElementById('callNome').textContent = label
+      document.getElementById('pre').style.display = 'none'
+      document.getElementById('call').classList.add('ativo')
+      document.title = 'ONDARA · ' + label
+      document.getElementById('vdo').src = urlVdo(label)
+    }
+
+    preflight()
+  </script>
+</body>
+</html>
+
